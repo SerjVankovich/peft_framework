@@ -1,0 +1,52 @@
+model:
+  name_or_path: TinyLlama/TinyLlama-1.1B-Chat-v1.0
+  dtype: float16
+  device_map: auto
+  trust_remote_code: true
+
+dataset:
+  source: smoke_dataset.jsonl
+  split: train
+  text_field: text
+  max_length: 256
+  subset_size: 16
+  test_size: 0.25
+
+training:
+  output_dir: runs/multi_adapter
+  batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0002
+  max_steps: 100
+  eval_steps: 20
+  logging_steps: 10
+  fp16: false
+
+peft_adapters:
+  - name: domain_lora
+    type: lora
+    params:
+      r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      target_modules:
+        - q_proj
+        - v_proj
+  - name: routing_ia3
+    type: ia3
+    params:
+      target_modules:
+        - k_proj
+        - v_proj
+        - down_proj
+      feedforward_modules:
+        - down_proj
+
+runtime:
+  smoke_mode: false
+  smoke_dataset_size: 8
+  smoke_max_steps: 2
+  seed: 42
+  artifact_dir: artifacts/multi_adapter
+  report_to: none
+  adapter_strategy: separate

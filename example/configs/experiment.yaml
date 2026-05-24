@@ -1,0 +1,168 @@
+model:
+  name_or_path: TinyLlama/TinyLlama-1.1B-Chat-v1.0
+  dtype: bfloat16
+  device_map: auto
+  trust_remote_code: true
+  load_in_4bit: false
+
+datasets:
+  - name: medicine
+    source: data/processed/experiment/medicine/train.jsonl
+    split: train
+    prompt_field: prompt
+    answer_field: answer
+    max_length: 512
+    test_size: 0.05
+    eval_subset_size: 500
+  - name: law
+    source: data/processed/experiment/law/train.jsonl
+    split: train
+    prompt_field: prompt
+    answer_field: answer
+    max_length: 768
+    test_size: 0.05
+    eval_subset_size: 500
+  - name: python_codes
+    source: data/processed/experiment/python_codes/train.jsonl
+    split: train
+    prompt_field: prompt
+    answer_field: answer
+    max_length: 1024
+    test_size: 0.05
+    eval_subset_size: 500
+
+training:
+  output_dir: runs/experiment
+  batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 0.0002
+  max_steps: 120
+  eval_steps: 120
+  logging_steps: 5
+  save_steps: 0
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  max_grad_norm: 0.3
+  fp16: false
+  bf16: true
+
+peft_adapters:
+  # --- LoRA family ---
+  - name: lora
+    type: lora
+    params:
+      r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      bias: none
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+  - name: qlora
+    type: qlora
+    params:
+      r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      bias: none
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+  - name: dora
+    type: dora
+    params:
+      r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      bias: none
+      use_dora: true
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+  - name: lora_plus
+    type: lora_plus
+    params:
+      r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      bias: none
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+  - name: rslora
+    type: rslora
+    params:
+      r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      bias: none
+      use_rslora: true
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+  - name: pissa
+    type: pissa
+    params:
+      r: 16
+      lora_alpha: 32
+      lora_dropout: 0.05
+      bias: none
+      init_lora_weights: pissa
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+  # --- Adaptive methods ---
+  - name: adalora
+    type: adalora
+    params:
+      init_r: 16
+      target_r: 8
+      lora_alpha: 32
+      lora_dropout: 0.05
+      total_step: 120
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+  # --- Ultra-lightweight ---
+  - name: vera
+    type: vera
+    params:
+      r: 8
+      vera_dropout: 0.05
+      target_modules:
+        - q_proj
+        - k_proj
+        - v_proj
+        - o_proj
+
+runtime:
+  smoke_mode: false
+  smoke_dataset_size: 8
+  smoke_max_steps: 2
+  seed: 42
+  log_level: INFO
+  artifact_dir: artifacts/experiment
+  save_artifacts: true
+  report_to: none
+  adapter_strategy: separate

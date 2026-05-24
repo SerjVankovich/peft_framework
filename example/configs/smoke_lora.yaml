@@ -1,0 +1,44 @@
+model:
+  name_or_path: sshleifer/tiny-gpt2
+  dtype: float32
+  device_map: null
+  trust_remote_code: false
+
+dataset:
+  source: smoke_dataset.jsonl
+  split: train
+  text_field: text
+  max_length: 64
+  subset_size: 16
+  test_size: 0.25
+
+training:
+  output_dir: runs/smoke_lora
+  batch_size: 1
+  gradient_accumulation_steps: 1
+  learning_rate: 0.0002
+  max_steps: 4
+  num_train_epochs: 1
+  eval_steps: 2
+  logging_steps: 1
+  fp16: false
+
+peft_adapters:
+  - name: lora_default
+    type: lora
+    params:
+      r: 4
+      lora_alpha: 8
+      lora_dropout: 0.05
+      target_modules:
+        - c_attn
+
+runtime:
+  smoke_mode: true
+  smoke_dataset_size: 8
+  smoke_max_steps: 2
+  seed: 42
+  log_level: INFO
+  artifact_dir: artifacts/smoke_lora
+  report_to: none
+  save_artifacts: true

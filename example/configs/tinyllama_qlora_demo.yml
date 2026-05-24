@@ -1,0 +1,83 @@
+project:
+  name: tinyllama_qlora_demo
+  seed: 42
+
+model:
+  name_or_path: TinyLlama/TinyLlama-1.1B-Chat-v1.0
+  trust_remote_code: true
+  use_4bit: true
+  quantization:
+    load_in_4bit: true
+    bnb_4bit_quant_type: nf4
+    bnb_4bit_compute_dtype: bfloat16
+    bnb_4bit_use_double_quant: true
+  torch_dtype: bfloat16
+  gradient_checkpointing: true
+
+datasets:
+  output_dir: data/processed/tinyllama_qlora_demo
+  format: instruction_response
+  max_seq_length: 1536
+  min_response_chars: 8
+  min_text_chars: 80
+  validation_ratio: 0.08
+  max_train_samples_per_domain: 128
+  max_validation_samples_per_domain: 32
+  domains:
+    medical:
+      hf_dataset: medalpaca/medical_meadow_medical_flashcards
+      split: train
+      formatter: alpaca
+    law:
+      hf_dataset: AdaptLLM/law-tasks
+      hf_config: CaseHOLD
+      split: test
+      formatter: casehold
+    python:
+      hf_dataset: flytech/python-codes-25k
+      split: train
+      formatter: alpaca
+
+training:
+  output_dir: runs/tinyllama_qlora_demo
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 0.0002
+  num_train_epochs: 1
+  max_steps: 120
+  warmup_ratio: 0.03
+  lr_scheduler_type: cosine
+  optim: paged_adamw_8bit
+  weight_decay: 0.0
+  max_grad_norm: 0.3
+  logging_steps: 5
+  eval_steps: 30
+  save_steps: 60
+  save_total_limit: 2
+  packing: true
+  max_seq_length: 1536
+  bf16: auto
+  fp16: false
+  report_to: none
+
+peft:
+  method: qlora
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: none
+  task_type: CAUSAL_LM
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+artifacts:
+  adapter_dir: artifacts/tinyllama_qlora_demo/adapter
+  merged_dir: null
+  stats_file: data/processed/tinyllama_qlora_demo/stats.json
